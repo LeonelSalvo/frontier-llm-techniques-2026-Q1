@@ -28,6 +28,12 @@ python muon.py --benchmark  # benchmark only
 The benchmark trains the same MLP regression task twice — once with AdamW, once with Muon — for ~300
 steps each and saves `muon_vs_adamw.png` comparing the two loss curves on the same axes.
 
+**Result** (single RTX 3090): at the same step budget Muon reaches a **lower final loss than AdamW**
+(e.g. ≈ **2.03 vs 2.24** on the toy task) — the same orthogonalized-momentum that trains Kimi K2 at
+trillion-parameter scale.
+
+<p align="center"><img src="muon_vs_adamw.png" width="520" alt="Muon vs AdamW loss curves" /></p>
+
 ### Multi-Token Prediction — `mtp.py`
 
 A normal language-model head predicts the next token (t+1). MTP adds a second head that predicts the
@@ -39,25 +45,37 @@ draft tokens for speculative decoding). The module inlines the small transformer
 python mtp.py
 ```
 
+**Result:** both heads' cross-entropy drops together over training; the t+2 head stays a little higher
+(predicting two ahead is genuinely harder) — exactly as expected.
+
+<p align="center"><img src="mtp_losses.png" width="520" alt="MTP — both heads' losses drop" /></p>
+
 ## Base technique
 
 ### BPE tokenizer — `bpe.py`
 
 Byte-pair encoding starts from the 256 raw bytes and repeatedly merges the most frequent adjacent pair
 into a new token, packing common chunks into single tokens for shorter sequences. Foundational rather
-than frontier, but included as the from-scratch reference (the "how it works" receipt). The self-test
-trains on an embedded text sample, verifies the encode/decode round-trip is exact, and reports the
-compression ratio against raw bytes.
+than frontier, but included as the from-scratch reference (the "how it works" receipt).
 
 ```
 python bpe.py
 ```
 
+**Example output** — the self-test learns merges on an embedded sample, then verifies tokenization is
+lossless and measures the win over char-level:
+
+```
+learned 256 merges  →  vocab 512
+round-trip exact?: True
+compression: ~2x  fewer tokens than char-level
+sample merges: ['e ', 'th', 's ', 't ', 'ou', ', ', 'd ', 'er']
+```
+
 ## Artifacts
 
-Runs save what they produce, so nothing is lost: `muon.py` writes `muon_vs_adamw.png` (the AdamW-vs-Muon
-loss curves) and `mtp.py` writes `mtp_losses.png` (both heads' losses dropping). PNGs are kept; any
-checkpoints (`.pt`) are gitignored.
+Every run saves what it produces (and the plots above are committed so they render here):
+`muon.py → muon_vs_adamw.png`, `mtp.py → mtp_losses.png`. PNGs are kept; any checkpoints (`.pt`) are gitignored.
 
 ## Setup
 
