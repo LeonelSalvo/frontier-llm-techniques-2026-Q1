@@ -166,14 +166,27 @@ if __name__ == "__main__":
     _, _, _, (l1_0, l2_0) = model(x, t1, t2)
     print(f"initial: loss(+1) {l1_0:.3f}   loss(+2) {l2_0:.3f}   ln(vocab) {math.log(vocab):.3f}")
 
+    steps, c1, c2 = [], [], []                                    # track both losses for the plot
     for it in range(1, 801):
         x, t1, t2 = batch()
-        _, _, loss, _ = model(x, t1, t2)
+        _, _, loss, (li1, li2) = model(x, t1, t2)
         opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
+        if it % 20 == 0:
+            steps.append(it); c1.append(li1); c2.append(li2)
 
     x, t1, t2 = batch()
     _, _, _, (l1_1, l2_1) = model(x, t1, t2)
     print(f"trained: loss(+1) {l1_1:.3f}   loss(+2) {l2_1:.3f}")
     # the +2 task is genuinely harder → its loss stays higher, but BOTH must drop
     assert l1_1 < l1_0 - 0.3 and l2_1 < l2_0 - 0.2, "MTP losses didn't drop"
+
+    # save the artifact: both heads' loss curves dropping together
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    plt.figure(figsize=(6, 4))
+    plt.plot(steps, c1, label="head 1  (t+1)", linewidth=1.6)
+    plt.plot(steps, c2, label="head 2  (t+2, MTP)", linewidth=1.6)
+    plt.xlabel("step"); plt.ylabel("cross-entropy"); plt.legend(); plt.grid(True, alpha=0.3)
+    plt.title("Multi-Token Prediction — both heads' losses drop")
+    plt.tight_layout(); plt.savefig("mtp_losses.png", dpi=120); plt.close()
+    print("saved loss-curve plot -> mtp_losses.png")
     print("\nOK — MTP works: two heads (t+1 and t+2), both losses drop. The +2 head adds a denser signal.")

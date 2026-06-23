@@ -53,6 +53,12 @@ compression ratio against raw bytes.
 python bpe.py
 ```
 
+## Artifacts
+
+Runs save what they produce, so nothing is lost: `muon.py` writes `muon_vs_adamw.png` (the AdamW-vs-Muon
+loss curves) and `mtp.py` writes `mtp_losses.png` (both heads' losses dropping). PNGs are kept; any
+checkpoints (`.pt`) are gitignored.
+
 ## Setup
 
 ```
